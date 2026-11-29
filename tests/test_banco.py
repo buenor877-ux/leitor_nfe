@@ -1,7 +1,9 @@
 # a função tmp_path é uma fixture do pytest que cria um diretório temporário para os testes. Esse diretório é automaticamente limpo após o teste ser concluído, garantindo que os testes não deixem resíduos no sistema de arquivos.
 from pathlib import Path
-from ler_nota import ler_nota
+
 from banco import criar_tabelas, gravar_nota
+from ler_nota import ler_nota
+
 
 # Teste da função gravar_nota
 def test_nota_repetida_nao_grava(tmp_path):

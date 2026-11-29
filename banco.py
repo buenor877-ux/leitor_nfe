@@ -1,6 +1,8 @@
 # Criar a função criar_tabelas(caminho_banco) usando sqlite3.
 import sqlite3
+
 import pandas as pd
+
 
 # Abre a conexão, liga a checagem de chave estrangeira e devolve a conexão.
 def conectar_banco(caminho_banco):

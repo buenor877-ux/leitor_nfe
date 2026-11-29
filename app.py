@@ -1,9 +1,10 @@
 # Importe o streamlit com o apelido st
 import streamlit as st
 
+from banco import carregar_itens, carregar_notas, criar_tabelas, gravar_nota
+
 # Imports: traga o ler_nota (do ler_nota.py) e o criar_tabelas e o gravar_nota (do banco.py). Os imports ficam no topo, junto com o do Streamlit.
 from ler_nota import ler_nota
-from banco import criar_tabelas, gravar_nota, carregar_notas, carregar_itens
 
 # titulo da página
 st.title("Leitor de NF-e")

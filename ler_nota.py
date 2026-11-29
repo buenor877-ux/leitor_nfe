@@ -1,10 +1,10 @@
-#import xml.etree.ElementTree as ET serve para ler arquivos XML, que é o formato das notas fiscais eletrônicas (NF-e). E pathlib.Path serve para manipular caminhos de arquivos e diretórios de forma mais conveniente.
+# import xml.etree.ElementTree as ET serve para ler arquivos XML, que é o formato das notas fiscais eletrônicas (NF-e). E pathlib.Path serve para manipular caminhos de arquivos e diretórios de forma mais conveniente.
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-
 # Toda tag da NF-e pertence a este "namespace". Sem ele, o find() não encontra nada.
 NS = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
+
 
 # Coloque a leitura do XML dentro de uma função chamada ler_nota, que recebe o caminho do arquivo.
 def ler_nota(arquivo):
@@ -22,9 +22,9 @@ def ler_nota(arquivo):
         "arquivo": arquivo.name,
         "fornecedor": fornecedor,
         "cnpj_fornecedor": cnpj_fornecedor,
-         "chave_acesso": chave_acesso,
+        "chave_acesso": chave_acesso,
         "numero": raiz.find(".//nfe:ide/nfe:nNF", NS).text,
-        "data_emissao": raiz.find(".//nfe:ide/nfe:dhEmi", NS).text
+        "data_emissao": raiz.find(".//nfe:ide/nfe:dhEmi", NS).text,
     }
 
     # --- 2. Pega os produtos da nota
@@ -37,12 +37,14 @@ def ler_nota(arquivo):
         qtd = float(produto.find("nfe:prod/nfe:qCom", NS).text)
         unit = float(produto.find("nfe:prod/nfe:vUnCom", NS).text)
         valor = float(produto.find("nfe:prod/nfe:vProd", NS).text)
-        nota_info["produtos"].append({
-            "nome": nome,
-            "quantidade": qtd,
-            "valor_unitario": unit,
-            "valor_total": valor
-        })
+        nota_info["produtos"].append(
+            {
+                "nome": nome,
+                "quantidade": qtd,
+                "valor_unitario": unit,
+                "valor_total": valor,
+            }
+        )
 
     # 2. Pega os valores do bloco de totais
     total = raiz.find(".//nfe:total/nfe:ICMSTot", NS)
@@ -56,9 +58,10 @@ def ler_nota(arquivo):
 
     return nota_info
 
+
 def main():
     # Pega uma nota da pasta: troque o [0] por [1] ou [2] para testar as outras
-    caminho_nota = sorted(Path("notas_exemplo").glob("*.xml"))[0]
+    caminho_nota = min(Path("notas_exemplo").glob("*.xml"))
 
     # Lê a nota e guarda o dicionário devolvido pela função
     nota_info = ler_nota(caminho_nota)
@@ -75,25 +78,25 @@ def main():
     # Produtos
     print("Cada produto da NF-e:")
     for produto in nota_info["produtos"]:
-        print(f"  {produto['nome']} | {produto['quantidade']:.0f} un x R$ {produto['valor_unitario']:.2f} = R$ {produto['valor_total']:.2f}")
+        print(
+            f"  {produto['nome']} | {produto['quantidade']:.0f} un x R$ {produto['valor_unitario']:.2f} = R$ {produto['valor_total']:.2f}"
+        )
 
     # Conferência
     soma_produtos = sum(produto["valor_total"] for produto in nota_info["produtos"])
     if round(soma_produtos, 2) == round(nota_info["total_produtos"], 2):
         print("Conferência OK: a soma dos itens bate com o total de produtos.")
     else:
-        print(f"Diferença: itens R$ {soma_produtos:.2f} x total da nota R$ {nota_info['total_produtos']:.2f}")
+        print(
+            f"Diferença: itens R$ {soma_produtos:.2f} x total da nota R$ {nota_info['total_produtos']:.2f}"
+        )
 
     # Conta do total
-    print(f"Produtos R$ {nota_info['total_produtos']:.2f} + Frete R$ {nota_info['frete']:.2f} = Nota R$ {nota_info['valor_nota']:.2f}")
+    print(
+        f"Produtos R$ {nota_info['total_produtos']:.2f} + Frete R$ {nota_info['frete']:.2f} = Nota R$ {nota_info['valor_nota']:.2f}"
+    )
 
 
 # proteger o módulo para que ele não seja executado quando importado
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
