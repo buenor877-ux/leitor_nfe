@@ -1,8 +1,7 @@
-# Importe o streamlit com o apelido st
 import streamlit as st
 
 from banco import carregar_itens, carregar_notas, criar_tabelas, gravar_nota
-from ler_nota import NotaInvalida, ler_nota
+from ler_nota import NotaInvalida, conferir, ler_nota
 
 # titulo da página
 st.title("Leitor de NF-e")
@@ -32,6 +31,15 @@ for file in arquivos:
     except NotaInvalida as erro:
         st.error(f"Não foi possível ler {file.name}: {erro}")
         continue
+
+    # Conferência dos totais
+    problemas = conferir(nota_info)
+    if problemas:
+        st.warning(
+            f"Nota {nota_info['numero']}: os totais não batem. " + " | ".join(problemas)
+        )
+    else:
+        st.caption(f"✔ Nota {nota_info['numero']}: totais conferidos.")
 
     # Tentar gravar a nota no banco de dados
     sucesso = gravar_nota(DB_PATH, nota_info)
@@ -71,16 +79,13 @@ col4.metric("Média por nota", f"R$ {notas_df['valor_nota'].mean():.2f}")
 # Gasto por fornecedor
 st.subheader("Gasto por fornecedor")
 gasto_fornecedor = notas_df.groupby("fornecedor")["valor_nota"].sum()
-
-# gasto_fornecedor = gasto_fornecedor.sort_values(ascending=False)
+gasto_fornecedor = gasto_fornecedor.sort_values(ascending=False)
 st.bar_chart(gasto_fornecedor)
+
 # Gasto por mês
 st.subheader("Gasto por mês")
 gasto_mes = notas_df.groupby(notas_df["data_emissao"].str[:7])["valor_nota"].sum()
-# gasto_mes = gasto_mes.sort_index(ascending=False)
-st.bar_chart(gasto_mes)
-
-# --- 5.7 Gráfico de barras com os produtos mais comprados ---
+gasto_mes = gasto_mes.sort_index()
 st.subheader("Produtos mais comprados")
 st.bar_chart(itens_df.set_index("nome_produto"), sort=False)
 

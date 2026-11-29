@@ -19,6 +19,43 @@ def texto(raiz, caminho):
     return tag.text
 
 
+def valor(bloco, tag):
+    """Lê um valor do bloco de totais. Se a tag não vier na nota, conta como 0."""
+    return float(bloco.findtext(f"nfe:{tag}", default="0", namespaces=NS))
+
+
+def conferir(nota):
+    """Confere os totais da nota. Devolve a lista de problemas (vazia = tudo certo)."""
+    problemas = []
+
+    soma_itens = round(sum(p["valor_total"] for p in nota["produtos"]), 2)
+    if soma_itens != round(nota["total_produtos"], 2):
+        problemas.append(
+            f"soma dos itens R$ {soma_itens:.2f} ≠ total de produtos R$ {nota['total_produtos']:.2f}"
+        )
+
+    t = nota["totais"]
+    esperado = round(
+        nota["total_produtos"]
+        - t["vDesc"]
+        - t["vICMSDeson"]
+        + t["vST"]
+        + t["vFCPST"]
+        + nota["frete"]
+        + t["vSeg"]
+        + t["vOutro"]
+        + t["vII"]
+        + t["vIPI"]
+        + t["vIPIDevol"],
+        2,
+    )
+    if esperado != round(nota["valor_nota"], 2):
+        problemas.append(
+            f"total calculado R$ {esperado:.2f} ≠ total da nota R$ {nota['valor_nota']:.2f}"
+        )
+    return problemas
+
+
 # Coloque a leitura do XML dentro de uma função chamada ler_nota, que recebe o caminho do arquivo.
 def ler_nota(arquivo):
 
@@ -56,25 +93,35 @@ def ler_nota(arquivo):
         nome = produto.find("nfe:prod/nfe:xProd", NS).text
         qtd = float(produto.find("nfe:prod/nfe:qCom", NS).text)
         unit = float(produto.find("nfe:prod/nfe:vUnCom", NS).text)
-        valor = float(produto.find("nfe:prod/nfe:vProd", NS).text)
+        valor_produto = float(produto.find("nfe:prod/nfe:vProd", NS).text)
         nota_info["produtos"].append(
             {
                 "nome": nome,
                 "quantidade": qtd,
                 "valor_unitario": unit,
-                "valor_total": valor,
+                "valor_total": valor_produto,
             }
         )
 
     # 2. Pega os valores do bloco de totais
     total = raiz.find(".//nfe:total/nfe:ICMSTot", NS)
-    total_produtos = float(total.find("nfe:vProd", NS).text)
-    frete = float(total.find("nfe:vFrete", NS).text)
-    valor_nota = float(total.find("nfe:vNF", NS).text)
-
-    nota_info["total_produtos"] = total_produtos
-    nota_info["frete"] = frete
-    nota_info["valor_nota"] = valor_nota
+    nota_info["total_produtos"] = valor(total, "vProd")
+    nota_info["frete"] = valor(total, "vFrete")
+    nota_info["valor_nota"] = valor(total, "vNF")
+    nota_info["totais"] = {
+        tag: valor(total, tag)
+        for tag in (
+            "vDesc",
+            "vICMSDeson",
+            "vST",
+            "vFCPST",
+            "vSeg",
+            "vOutro",
+            "vII",
+            "vIPI",
+            "vIPIDevol",
+        )
+    }
 
     return nota_info
 

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ler_nota import NotaInvalida, ler_nota
+from ler_nota import NotaInvalida, conferir, ler_nota
 
 
 # Teste da função ler_nota
@@ -32,9 +32,7 @@ def test_totais_batem():
         assert total_calculado == round(nota["total_produtos"], 2), (
             f"Erro na nota {nota['numero']}: total calculado não bate com o valor da nota."
         )
-        assert round(nota["total_produtos"] + nota["frete"], 2) == round(
-            nota["valor_nota"], 2
-        )
+        assert conferir(nota) == [], f"Nota {nota['numero']}: {conferir(nota)}"
 
 
 def test_emitente_com_cpf(tmp_path):
@@ -60,3 +58,28 @@ def test_xml_quebrado_avisa_em_vez_de_travar(tmp_path):
 
     with pytest.raises(NotaInvalida):
         ler_nota(arquivo)
+
+
+
+def test_conferencia_com_desconto_e_ipi(tmp_path):
+    # Nota 1532: produtos 714,50 + frete 35,00. Acrescentamos desconto 20,00 e IPI 50,00.
+    original = Path("notas_exemplo/NFe_35260945678901000123550010000015321000015325.xml")
+    xml = original.read_text(encoding="utf-8")
+    xml = xml.replace("<vDesc>0.00</vDesc>", "<vDesc>20.00</vDesc><vIPI>50.00</vIPI>")
+    xml = xml.replace("<vNF>749.50</vNF>", "<vNF>779.50</vNF>")  # 714,50 - 20 + 35 + 50
+    arquivo = tmp_path / "nota_ipi.xml"
+    arquivo.write_text(xml, encoding="utf-8")
+
+    assert conferir(ler_nota(arquivo)) == []
+
+
+def test_conferencia_acusa_total_errado(tmp_path):
+    original = Path("notas_exemplo/NFe_35260945678901000123550010000015321000015325.xml")
+    xml = original.read_text(encoding="utf-8").replace("<vNF>749.50</vNF>", "<vNF>800.00</vNF>")
+    arquivo = tmp_path / "nota_errada.xml"
+    arquivo.write_text(xml, encoding="utf-8")
+
+    problemas = conferir(ler_nota(arquivo))
+
+    assert len(problemas) == 1
+    assert "800.00" in problemas[0]
