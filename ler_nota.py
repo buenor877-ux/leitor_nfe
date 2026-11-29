@@ -3,18 +3,38 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 # Toda tag da NF-e pertence a este "namespace". Sem ele, o find() não encontra nada.
+# NOSONAR - NFC-e/XML namespace URI; must remain HTTP to match NF-e documents.
 NS = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
+
+
+class NotaInvalida(Exception):
+    """O arquivo não é uma NF-e que dê para ler (XML quebrado ou faltando campos)."""
+
+
+def texto(raiz, caminho):
+    """Busca uma tag e devolve o texto dela. Se a tag não existir, avisa qual faltou."""
+    tag = raiz.find(caminho, NS)
+    if tag is None or tag.text is None:
+        raise NotaInvalida(f"campo obrigatório não encontrado: {caminho}")
+    return tag.text
 
 
 # Coloque a leitura do XML dentro de uma função chamada ler_nota, que recebe o caminho do arquivo.
 def ler_nota(arquivo):
 
     # Lê o arquivo XML e pega a raiz do documento
-    raiz = ET.parse(arquivo).getroot()
+    try:
+        raiz = ET.parse(arquivo).getroot()
+    except ET.ParseError as erro:
+        raise NotaInvalida(f"o arquivo não é um XML válido ({erro})") from erro
 
     # --- 1. ao em vez de imprimir Juntar dados do cabeçalho da nota: fornecedor, número, data e valor total num dicionario
-    fornecedor = raiz.find(".//nfe:emit/nfe:xNome", NS).text
-    cnpj_fornecedor = raiz.find(".//nfe:emit/nfe:CNPJ", NS).text
+    fornecedor = texto(raiz, ".//nfe:emit/nfe:xNome")
+    # Empresa tem CNPJ; produtor rural tem CPF. Aceita os dois.
+    emitente = raiz.find(".//nfe:emit", NS)
+    cnpj_fornecedor = emitente.findtext("nfe:CNPJ", namespaces=NS) or emitente.findtext(
+        "nfe:CPF", namespaces=NS
+    )
     info_nfe = raiz.find(".//nfe:infNFe", NS)
     id_nfe = info_nfe.get("Id")
     chave_acesso = id_nfe[3:]

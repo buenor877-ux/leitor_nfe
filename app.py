@@ -2,9 +2,7 @@
 import streamlit as st
 
 from banco import carregar_itens, carregar_notas, criar_tabelas, gravar_nota
-
-# Imports: traga o ler_nota (do ler_nota.py) e o criar_tabelas e o gravar_nota (do banco.py). Os imports ficam no topo, junto com o do Streamlit.
-from ler_nota import ler_nota
+from ler_nota import NotaInvalida, ler_nota
 
 # titulo da página
 st.title("Leitor de NF-e")
@@ -18,34 +16,45 @@ mês e produto.
 """)
 
 # tabelas
-criar_tabelas("notas.db")
+DB_PATH = "notas.db"
+criar_tabelas(DB_PATH)
 
 # Campo de upload de arquivo XML
-arquivos = st.file_uploader("Escolha os arquivos XML", type="xml", accept_multiple_files=True)
+arquivos = st.file_uploader(
+    "Escolha os arquivos XML", type="xml", accept_multiple_files=True
+)
 
 # Para cada arquivo enviado, faça a leitura da nota e tente gravar no banco de dados.
 for file in arquivos:
     # Ler a nota fiscal do arquivo XML
-    nota_info = ler_nota(file)
+    try:
+        nota_info = ler_nota(file)
+    except NotaInvalida as erro:
+        st.error(f"Não foi possível ler {file.name}: {erro}")
+        continue
 
     # Tentar gravar a nota no banco de dados
-    sucesso = gravar_nota("notas.db", nota_info)
+    sucesso = gravar_nota(DB_PATH, nota_info)
 
     # Exibir mensagem de sucesso ou erro
     if sucesso:
         st.success(f"Nota {nota_info['numero']} gravada com sucesso!")
     else:
-        st.info(f"Nota {nota_info['numero']} do fornecedor {nota_info['fornecedor']} já existe no banco de dados.")
+        st.info(
+            f"Nota {nota_info['numero']} do fornecedor {nota_info['fornecedor']} já existe no banco de dados."
+        )
 
 # Carrega as tabelas do banco (já com as notas que acabaram de ser enviadas)
-notas_df = carregar_notas("notas.db")
-itens_df = carregar_itens("notas.db")
+notas_df = carregar_notas(DB_PATH)
+itens_df = carregar_itens(DB_PATH)
 itens_df = itens_df.groupby("nome_produto")["quantidade"].sum().reset_index()
 itens_df = itens_df.sort_values(by="quantidade", ascending=False)
 
 # Se o banco estiver vazio, mostra um aviso e para a página aqui
 if notas_df.empty:
-    st.info("Nenhuma nota no banco ainda. Envie os arquivos XML acima para ver o painel.")
+    st.info(
+        "Nenhuma nota no banco ainda. Envie os arquivos XML acima para ver o painel."
+    )
     st.stop()
 
 # --- 5.4 Indicadores ---
