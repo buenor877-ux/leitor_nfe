@@ -1,12 +1,13 @@
-#import xml.etree.ElementTree as ET serve para ler arquivos XML, que é o formato das notas fiscais eletrônicas (NF-e). E pathlib.Path serve para manipular caminhos de arquivos e diretórios de forma mais conveniente.
+# import xml.etree.ElementTree as ET serve para ler arquivos XML, que é o formato das notas fiscais eletrônicas (NF-e). E pathlib.Path serve para manipular caminhos de arquivos e diretórios de forma mais conveniente.
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 # Toda tag da NF-e pertence a este "namespace". Sem ele, o find() não encontra nada.
-NS = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
+# O endereço é o identificador oficial do namespace da NF-e; ele não representa uma conexão HTTP.
+NS = {"nfe": "http://www.portalfiscal.inf.br/nfe"}  # NOSONAR
 
 # Pega o primeiro arquivo .xml da pasta
-caminho = sorted(Path("notas_exemplo").glob("*.xml"))[0]
+caminho = min(Path("notas_exemplo").glob("*.xml"))
 
 # Lê o arquivo XML e pega a raiz do documento
 raiz = ET.parse(caminho).getroot()
@@ -33,21 +34,27 @@ for produto in produtos:
 
 
 # 1. Soma dos produtos, item por item (isso você já tinha)
-soma_itens = sum(float(produto.find("nfe:prod/nfe:vProd", NS).text) for produto in produtos)
+soma_itens = sum(
+    float(produto.find("nfe:prod/nfe:vProd", NS).text) for produto in produtos
+)
 
 # 2. Pegue os valores do bloco de totais
 total = raiz.find(".//nfe:total/nfe:ICMSTot", NS)
-total_produtos = float(total.find("nfe:vProd", NS).text)   # soma dos produtos segundo a nota
-frete          = float(total.find("nfe:vFrete", NS).text)   # frete
-valor_nota     = float(total.find("nfe:vNF", NS).text)   # valor final
+total_produtos = float(
+    total.find("nfe:vProd", NS).text
+)  # soma dos produtos segundo a nota
+frete = float(total.find("nfe:vFrete", NS).text)  # frete
+valor_nota = float(total.find("nfe:vNF", NS).text)  # valor final
 
 # 3. Conferência
 if round(soma_itens, 2) == round(total_produtos, 2):
     print("Conferência OK: a soma dos itens bate com o total de produtos.")
 else:
-    print(f"Diferença: itens R$ {soma_itens:.2f} x total da nota R$ {total_produtos:.2f}")
+    print(
+        f"Diferença: itens R$ {soma_itens:.2f} x total da nota R$ {total_produtos:.2f}"
+    )
 
 # 4. Bônus: mostrar a conta do total
-print(f"Produtos R$ {total_produtos:.2f} + Frete R$ {frete:.2f} = Nota R$ {valor_nota:.2f}")
-
-
+print(
+    f"Produtos R$ {total_produtos:.2f} + Frete R$ {frete:.2f} = Nota R$ {valor_nota:.2f}"
+)

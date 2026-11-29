@@ -1,8 +1,8 @@
 # Junta a leitura das notas (ler_nota.py) com a gravação no banco (banco.py).
 from pathlib import Path
 
-from ler_nota import ler_nota
 from banco import criar_tabelas, gravar_nota
+from ler_nota import ler_nota
 
 
 # Função salvar_notas: lê cada XML da pasta e grava no banco, sem repetir notas.

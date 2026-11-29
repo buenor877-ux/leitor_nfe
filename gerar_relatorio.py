@@ -1,8 +1,10 @@
 # Sua função será percorrer todos os XML da pasta e guarda os dicionários numa lista.
 from pathlib import Path
+
 import pandas as pd
 
 from ler_nota import ler_nota
+
 
 # Gerar relatório de notas implemente a função gerar_relatorio(pasta_notas) que percorre todos os XML da pasta e guarda os dicionários numa lista. A função deve devolver essa lista.
 def gerar_relatorio(pasta_notas):
