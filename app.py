@@ -1,3 +1,7 @@
+import os
+import tempfile
+import uuid
+
 import streamlit as st
 
 from banco import carregar_itens, carregar_notas, criar_tabelas, gravar_nota
@@ -15,7 +19,16 @@ mês e produto.
 """)
 
 # tabelas
-DB_PATH = "notas.db"
+# Na demo online (MODO_DEMO=1), cada visitante ganha um banco só dele,
+# que some quando ele fecha a página. No computador da empresa, usa o notas.db de sempre.
+if os.getenv("MODO_DEMO") == "1":
+    if "banco" not in st.session_state:
+        nome = f"notas_{uuid.uuid4().hex}.db"
+        st.session_state.banco = os.path.join(tempfile.gettempdir(), nome)
+    DB_PATH = st.session_state.banco
+    st.caption("🔒 Modo demonstração: as notas que você enviar ficam visíveis só para você.")
+else:
+    DB_PATH = "notas.db"
 criar_tabelas(DB_PATH)
 
 # Campo de upload de arquivo XML
